@@ -1,61 +1,117 @@
-import sys
-from document_assistant.document_loader import load_document
-from document_assistant.text_processor import clean_text
-from document_assistant.llm import ask_document
+from document_assistant import document_loader
+from document_assistant import text_processor
+from document_assistant import chunker
+from document_assistant import search
+from document_assistant import llm
 
 
-def count_characters(text):
-    return len(text.replace(" ", ""))
+def display_document_info(document):
+    print("\n=== Document Information ===")
+    print(f"Name: {document['name']}")
+    print(f"Path: {document['path']}")
+    print(f"Characters: {len(document['text'])}")
 
 
-def count_words(text):
-    return len(text.split())
+def display_word_frequency(text):
+    print("\n=== Word Frequency ===")
+
+    results = search.search_text(text)
+
+    for word, count in results[:10]:
+        print(f"{word}: {count}")
 
 
-def format_summary(name, characters, words):
-    return f"File: {name}\nCharacters: {characters}\nWords: {words}"
+def process_document(filename):
+
+    # Load document
+    document = document_loader.load_document(filename)
+
+    # Clean document text
+    document["text"] = text_processor.clean_text(
+        document["text"]
+    )
+
+    # Split document into chunks
+    chunks = chunker.chunk_text(document["text"])
+
+    # Display document information
+    display_document_info(document)
+
+    print(f"Chunks created: {len(chunks)}")
+
+    # Display word frequency
+    display_word_frequency(document["text"])
+
+    return document, chunks
 
 
-def main():
-    if len(sys.argv) != 2:
-        print("Usage: python project.py <filename>")
-        sys.exit(1)
+def chat(document_text):
 
-    filename = sys.argv[1]
+    print("\n=== Document Assistant ===")
+    print("Ask questions about your document.")
+    print("Commands: exit, history\n")
 
-    try:
-        document = load_document(filename)
-    except (FileNotFoundError, ValueError) as e:
-        print(f"Error: {e}")
-        sys.exit(1)
-    except UnicodeDecodeError:
-        print("Error: The file could not be decoded as UTF-8.")
-        sys.exit(1)
-    except Exception as e:  # corrupt/encrypted PDFs, bad docx, etc.
-        print(f"Error: could not read the file ({e})")
-        sys.exit(1)
-
-    text = clean_text(document["text"])
-
-    if not text:
-        print("Error: no text could be extracted from this file.")
-        sys.exit(1)
-
-    print(format_summary(document["name"], count_characters(text), count_words(text)))
-    print("-" * 40)
+    messages = None
 
     while True:
-        question = input("Ask a question (or 'quit'): ").strip()
 
-        if question.lower() in ("quit", "exit"):
+        question = input("You: ").strip()
+
+        if question.lower() == "exit":
+            print("Ending conversation.")
             break
+
+        if question.lower() == "history":
+
+            if messages is None:
+                print("No conversation history yet.\n")
+
+            else:
+                for message in messages:
+                    if message["role"] != "system":
+                        print(f"\n{message['role'].capitalize()}:")
+                        print(message["content"])
+
+                print()
+
+            continue
+
         if not question:
+            print("Please enter a question.\n")
             continue
 
         try:
-            print("\n" + ask_document(text, question) + "\n")
+            response, messages = llm.ask_document(
+                document_text,
+                question,
+                messages
+            )
+
+            print(f"\nAssistant: {response}\n")
+
         except (ValueError, RuntimeError) as e:
-            print(f"Error: {e}")
+            print(f"Error: {e}\n")
+
+
+def main():
+
+    print("==============================")
+    print("    AI DOCUMENT ASSISTANT")
+    print("==============================")
+
+    filename = input("\nEnter document path: ").strip()
+    filename = filename.strip('"')
+
+    try:
+        document, chunks = process_document(filename)
+
+    except (FileNotFoundError, ValueError, OSError) as e:
+        print(f"\nError: {e}")
+        return
+
+    print("\nDocument successfully processed!")
+
+    chat(document["text"])
 
 
 if __name__ == "__main__":

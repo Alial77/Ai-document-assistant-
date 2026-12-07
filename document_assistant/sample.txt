@@ -1,0 +1,5 @@
+[
+  {"question": "What is the contract end date?", "expected": "31 December 2026"},
+  {"question": "Who signed for the supplier?", "expected": "Jane Smith"},
+  {"question": "What is the CEO's favorite color?", "expected": "NOT IN DOCUMENT"}
+]
