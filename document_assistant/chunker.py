@@ -1,8 +1,7 @@
-
 import re
 
 
-def chunk_text(text, chunk_size=500, overlap=50):
+def chunk_text(text, chunk_size=1500, overlap=150):
     if chunk_size <= 0:
         raise ValueError("chunk_size must be positive")
 
@@ -29,13 +28,13 @@ def chunk_text(text, chunk_size=500, overlap=50):
                 chunks.append(paragraph[i:i + chunk_size])
             continue
 
-        if len(current_chunk) + len(paragraph) + 1 <= chunk_size:
+        if len(current_chunk) + len(paragraph) + 2 <= chunk_size:
             if current_chunk:
                 current_chunk += "\n\n"
             current_chunk += paragraph
-
         else:
-            chunks.append(current_chunk)
+            if current_chunk:
+                chunks.append(current_chunk)
             current_chunk = paragraph
 
     if current_chunk:

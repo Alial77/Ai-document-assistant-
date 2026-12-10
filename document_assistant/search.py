@@ -28,6 +28,6 @@ def search_text(text , n=0):
     for word , count in words.items():
         link.append((word , count))
 
-    link.sort()
+    link.sort(key=lambda x: x[1], reverse=True)
 
     return link

@@ -1,27 +1,22 @@
-
-def initialize_conversation(system_prompt):
-    messages = [
-        {"role": "system", "content": system_prompt}
-    ]
-    return messages
+def initialize_conversation():
+    return []
 
 
 def add_user_message(messages, question):
-    if not question.strip():
-        raise ValueError("Question cannot be empty.")
-
-    messages.append({
-        "role": "user",
-        "content": question
-    })
-
-    return messages
+    messages.append({"role": "user", "content": question})
 
 
 def add_assistant_message(messages, response):
-    messages.append({
-        "role": "assistant",
-        "content": response
-    })
+    messages.append({"role": "assistant", "content": response})
 
-    return messages
+
+def recent_messages(messages, limit=10):
+    """Last `limit` messages, never starting on an assistant reply."""
+    recent = messages[-limit:]
+    while recent and recent[0]["role"] != "user":
+        recent = recent[1:]
+    return recent
+
+
+def clear_conversation(messages):
+    messages.clear()
